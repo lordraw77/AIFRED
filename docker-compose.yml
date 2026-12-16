@@ -66,6 +66,39 @@ services:
       retries: 5
       start_period: 5s
 
+  # Optional (profile "autounseal"): unseals OpenBao by itself after every restart, using
+  # ./openbao-unseal.key, so a reboot needs no manual `make unseal`. Trade-off: the key then lives
+  # on this host next to the AppRole credentials (see docs/deploy.md). Only this container sees it.
+  openbao-unseal:
+    profiles: [autounseal]
+    image: openbao/openbao:${OPENBAO_VERSION:-2.7.1}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        export BAO_ADDR=http://openbao:8200
+        while :; do
+          bao status >/dev/null 2>&1; rc=$$?
+          if [ "$$rc" -eq 2 ]; then
+            while IFS= read -r k || [ -n "$$k" ]; do
+              [ -n "$$k" ] && bao operator unseal "$$k" >/dev/null 2>&1
+            done </run/secrets/unseal.key
+            echo "openbao-unseal: OpenBao was sealed, unseal attempted"
+          fi
+          sleep 10
+        done
+    user: "0:0"
+    restart: unless-stopped
+    depends_on:
+      - openbao
+    volumes:
+      - ./openbao-unseal.key:/run/secrets/unseal.key:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    pids_limit: 32
+    networks: [vault]
+
   searxng:
     profiles: [search]
     image: searxng/searxng:${SEARXNG_VERSION:-2026.10.24-ef0ec03da}

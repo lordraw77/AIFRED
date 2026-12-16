@@ -46,6 +46,7 @@ With `OPENBAO_KEY_SHARES=5 OPENBAO_KEY_THRESHOLD=3 make docker/run` the key is s
 | Logs | `make logs` |
 | Stop (data kept) / start | `make docker/stop` / `make docker/run` |
 | **After OpenBao restarts** (host reboot, `docker compose restart`) | `make unseal`. Until then AIFRED runs but cannot read or write stored secrets; the dashboard shows "sealed" (`GET /api/system/vault`), nothing is marked invalid, and models that need no API key keep working |
+| **Unseal automatically** (no manual step after a reboot) | keep `openbao-unseal.key` on the host, then `docker compose --profile autounseal up -d`; the `openbao-unseal` container checks every 10 s and unseals OpenBao when it is sealed. Add `COMPOSE_PROFILES=autounseal` to `.env` so a plain `docker compose up -d` includes it. Trade-off: the key stays on the host next to the AppRole credentials |
 | Web search | `docker compose --profile search up -d`, then set `SEARXNG_URL` to `http://searxng:8080` on the Config page |
 | Reset the admin password | `docker compose exec aifred python -m aifred admin reset-password` |
 | Change port or interface | set `AIFRED_PORT` / `AIFRED_BIND` in `.env`, then `docker compose up -d` (use `0.0.0.0` only behind something that terminates TLS) |
