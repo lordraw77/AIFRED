@@ -2,6 +2,11 @@
 
 All notable changes to AIFRED. The format follows [Keep a Changelog](https://keepachangelog.com/); the first release is `0.1.0`.
 
+## [0.10.2] - 2026-12-19
+
+### Fixed
+- **Models page, again.** The model table now fits its block: long test and vision errors wrap inside a bounded column, Test and Test vision are stacked, and the price and first-token fields are narrower. On a narrow screen the table scrolls sideways.
+
 ## [0.10.1] - 2026-12-19
 
 ### Added
