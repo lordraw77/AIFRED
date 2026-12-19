@@ -205,7 +205,7 @@ export default {
         const status = m.test_ok === true ? badge(m.kind === "embedding" ? `ok · ${m.dim}d` : "tools ok", "ok") : m.test_ok === false ? badge("failed", "err") : badge("not tested");
         return h("tr", {}, h("td", { class: "mono model-id" }, h("span", {}, m.model_id), !m.available && badge("gone", "warn")), h("td", {}, m.kind), h("td", { class: "mono" }, m.context_window ? number(m.context_window) : "–"),
           h("td", {}, h("div", { class: "price-pair" }, ...priceInputs(p, m))), h("td", {}, firstTokenInput(p, m)),
-          h("td", {}, status, m.test_error && h("div", { class: "hint" }, m.test_error)), h("td", {}, m.vision && m.vision_tested ? badge("reads images", "ok") : m.vision_tested ? badge("cannot read", "err") : m.vision ? badge("claims vision") : "–", m.vision_error && h("div", { class: "hint" }, m.vision_error)), h("td", {}, h("div", { class: "model-actions" }, t, m.kind === "embedding" ? null : eyes)));
+          h("td", { class: "model-test" }, status, m.test_error && h("div", { class: "hint" }, m.test_error)), h("td", { class: "model-vision" }, m.vision && m.vision_tested ? badge("reads images", "ok") : m.vision_tested ? badge("cannot read", "err") : m.vision ? badge("claims vision") : "–", m.vision_error && h("div", { class: "hint" }, m.vision_error)), h("td", {}, h("div", { class: "model-actions" }, t, m.kind === "embedding" ? null : eyes)));
       });
       const idIn = h("input", { type: "text", placeholder: "model id, for example llama3.1:8b" });
       const add = h("div", { class: "row" }, idIn, button("Add manually", async () => {
