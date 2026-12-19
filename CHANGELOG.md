@@ -2,6 +2,14 @@
 
 All notable changes to AIFRED. The format follows [Keep a Changelog](https://keepachangelog.com/); the first release is `0.1.0`.
 
+## [0.10.1] - 2026-12-19
+
+### Added
+- **Automatic unseal.** An optional `openbao-unseal` container in `docker-compose.yml` unseals OpenBao after a restart (see docs/deploy.md).
+
+### Fixed
+- **Models page.** The model table no longer breaks on providers with long model ids (for example NVIDIA): price fields keep a fixed width side by side, the Test and Test vision buttons stay on one line inside the block, long ids wrap, and a narrow screen scrolls the table instead of overflowing.
+
 ## [0.10.0] - 2026-11-02
 
 ### Added

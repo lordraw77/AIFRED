@@ -203,16 +203,16 @@ export default {
           if (r) { toast(r.ok ? `${m.model_id} reads images` : `${m.model_id}: ${r.error}`, r.ok ? "ok" : "err"); redraw(); }
         });
         const status = m.test_ok === true ? badge(m.kind === "embedding" ? `ok · ${m.dim}d` : "tools ok", "ok") : m.test_ok === false ? badge("failed", "err") : badge("not tested");
-        return h("tr", {}, h("td", { class: "mono" }, m.model_id, !m.available && badge("gone", "warn")), h("td", {}, m.kind), h("td", { class: "mono" }, m.context_window ? number(m.context_window) : "–"),
-          h("td", { class: "row" }, ...priceInputs(p, m)), h("td", {}, firstTokenInput(p, m)),
-          h("td", {}, status, m.test_error && h("div", { class: "hint" }, m.test_error)), h("td", {}, m.vision && m.vision_tested ? badge("reads images", "ok") : m.vision_tested ? badge("cannot read", "err") : m.vision ? badge("claims vision") : "–", m.vision_error && h("div", { class: "hint" }, m.vision_error)), h("td", { class: "row" }, t, m.kind === "embedding" ? null : eyes));
+        return h("tr", {}, h("td", { class: "mono model-id" }, h("span", {}, m.model_id), !m.available && badge("gone", "warn")), h("td", {}, m.kind), h("td", { class: "mono" }, m.context_window ? number(m.context_window) : "–"),
+          h("td", {}, h("div", { class: "price-pair" }, ...priceInputs(p, m))), h("td", {}, firstTokenInput(p, m)),
+          h("td", {}, status, m.test_error && h("div", { class: "hint" }, m.test_error)), h("td", {}, m.vision && m.vision_tested ? badge("reads images", "ok") : m.vision_tested ? badge("cannot read", "err") : m.vision ? badge("claims vision") : "–", m.vision_error && h("div", { class: "hint" }, m.vision_error)), h("td", {}, h("div", { class: "model-actions" }, t, m.kind === "embedding" ? null : eyes)));
       });
       const idIn = h("input", { type: "text", placeholder: "model id, for example llama3.1:8b" });
       const add = h("div", { class: "row" }, idIn, button("Add manually", async () => {
         if (idIn.value.trim() && await attempt(() => put(`/api/providers/${p.id}/models`, [{ model_id: idIn.value.trim() }]), "Model added")) { open.add(p.id); redraw(); }
       }, { small: true, iconName: "plus" }));
       return h("div", { class: "stack" },
-        rows.length ? h("table", {}, h("thead", {}, h("tr", {}, ["Model", "Kind", "Context", "Price per 1M tokens (USD, in / out)", "First token (s)", "Test", "Vision", ""].map((x) => h("th", {}, x)))), h("tbody", {}, rows)) : h("p", { class: "muted" }, "No models listed. Use Refresh models, or add one by hand."),
+        rows.length ? h("div", { class: "table-scroll" }, h("table", { class: "models-table" }, h("thead", {}, h("tr", {}, ["Model", "Kind", "Context", "Price per 1M tokens (USD, in / out)", "First token (s)", "Test", "Vision", ""].map((x) => h("th", {}, x)))), h("tbody", {}, rows))) : h("p", { class: "muted" }, "No models listed. Use Refresh models, or add one by hand."),
         add);
     }
 

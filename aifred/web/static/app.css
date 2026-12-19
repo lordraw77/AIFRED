@@ -228,6 +228,14 @@ mark { background: var(--surface-2); color: var(--accent); font-weight: 700; }
 .bar { height: 10px; background: var(--bg); border: 1px solid var(--line); }
 .bar > span { display: block; height: 100%; background: var(--accent); width: calc(var(--pct, 0) * 1%); }
 .price { width: 76px; flex: 0 0 auto; }
+.table-scroll { overflow-x: auto; max-width: 100%; }
+.models-table input.price { width: 76px; min-width: 76px; flex: 0 0 auto; }
+.models-table .price-pair { display: flex; gap: 6px; flex-wrap: nowrap; }
+.models-table .model-actions { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
+.models-table td.model-id { min-width: 160px; max-width: 280px; overflow-wrap: anywhere; }
+.models-table td.model-id .tag { margin-left: 6px; }
+.models-table td:nth-child(2), .models-table td:nth-child(3) { white-space: nowrap; }
+.models-table td { vertical-align: middle; }
 .skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .skill-card { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 1px solid var(--line); background: var(--surface); padding: 10px 12px; cursor: pointer; min-width: 0; }
 .skill-card:hover { background: var(--surface-2); }
