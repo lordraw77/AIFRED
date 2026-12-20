@@ -48,6 +48,7 @@ class LLMError(Exception):
         body: Excerpt of the response body.
         retry_after: Seconds the provider asked to wait or until quota reset.
         started: Whether output had already been produced when it failed.
+        model: ``provider/model`` that failed, set by the router (empty when not known).
     """
 
     def __init__(
@@ -68,6 +69,7 @@ class LLMError(Exception):
         self.body = body
         self.retry_after = retry_after
         self.started = started
+        self.model = ""
 
 
 _QUOTA_WORDS = (

@@ -43,6 +43,7 @@ def chat(settings: Settings, services: Services, llm_ready: FakeLLM) -> Callable
     def run(**kw: Any) -> int:
         return run_cli(settings, **kw)
 
+    services.config.update({"TELEMETRY": False})  # the tests compare the exact output; telemetry has its own test
     run.fake = llm_ready  # type: ignore[attr-defined]
     run.services = services  # type: ignore[attr-defined]
     return run
@@ -54,6 +55,13 @@ def test_a_conversation(chat: Callable[..., int]) -> None:
     assert code == 0 and text == "> " * 0 + "Hello! How can I help?\nBye.\n"
     messages = chat.services.store.messages("cli:fixed")  # type: ignore[attr-defined]
     assert [(m["role"], m["content"]) for m in messages] == [("user", "hi there"), ("assistant", "Hello! How can I help?")]
+
+
+def test_telemetry_line_after_the_answer(chat: Callable[..., int]) -> None:
+    chat.services.config.update({"TELEMETRY": True})  # type: ignore[attr-defined]
+    chat.fake.queue(Text("Hi", usage=(10, 5)))  # type: ignore[attr-defined]
+    _, text = session(chat, "hello", session="cli:tm")
+    assert text.startswith("Hi\n[fake/test-model · 10 in / 5 out · ") and " s]\n" in text
 
 
 def test_tools_are_shown_as_lines(chat: Callable[..., int]) -> None:

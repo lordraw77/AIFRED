@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 from typing import TextIO
 
-from aifred.agent import DoneEvent, ErrorEvent, NoticeEvent, ResetEvent, TokenEvent, ToolCallEvent
+from aifred.agent import DoneEvent, ErrorEvent, NoticeEvent, ResetEvent, TokenEvent, ToolCallEvent, telemetry_line
 from aifred.app import Services
 from aifred.commands import Commands, Context
 from aifred.config import Settings
@@ -65,9 +65,16 @@ async def _turn(services: Services, term: Terminal, session: str, text: str) -> 
             streamed = False
         elif isinstance(event, ErrorEvent):
             term.write(f"{chr(10) if streamed else ''}Error: {event.message}")
+            _telemetry(services, term, event)
             return
         elif isinstance(event, DoneEvent):
             term.write("" if streamed else event.content)  # after streamed tokens, just end the line
+            _telemetry(services, term, event)
+
+
+def _telemetry(services: Services, term: Terminal, event: DoneEvent | ErrorEvent) -> None:
+    if services.config.get("TELEMETRY") and (line := telemetry_line(event)):
+        term.dim(f"[{line}]")
 
 
 def run_cli(

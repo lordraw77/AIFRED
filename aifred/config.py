@@ -163,6 +163,7 @@ SETTING_SPECS: dict[str, SettingSpec] = {
         SettingSpec("REVIEW_MAX_INPUT_TOKENS", "int", 6000, "review", "Cost cap for one review", minimum=500, maximum=1000000),
         SettingSpec("WRITE_APPROVAL", "enum", "off", "review", "Queue saves for approval", ("off", "memory", "skills", "all")),
         SettingSpec("NOTIFICATIONS", "enum", "on", "review", "Show saves and fallbacks in chat", ("off", "on", "verbose")),
+        SettingSpec("TELEMETRY", "bool", True, "review", "End each answer, and each error, with the model, tokens in / out, time and tool calls"),
         SettingSpec("SCHEDULER_ENABLED", "bool", True, "scheduler", "Run scheduled tasks"),
         SettingSpec("SCHEDULER_TIMEZONE", "str", "", "scheduler", "Time zone of cron expressions, for example Europe/Rome (empty: the server's)"),
         SettingSpec("SCHEDULER_MIN_INTERVAL", "int", 5, "scheduler", "Shortest gap (minutes) between runs of one task", minimum=1, maximum=1440),

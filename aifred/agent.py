@@ -77,6 +77,8 @@ class DoneEvent(Event):
     content: str
     usage: dict[str, int] = field(default_factory=dict)
     model: str = ""
+    elapsed: float = 0.0  # seconds the whole turn took
+    tools: int = 0  # tool calls made in the turn
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,10 @@ class ErrorEvent(Event):
     type: ClassVar[str] = "error"
     message: str
     code: str = "error"  # no_provider, route, model, empty: lets a gateway pick a status code
+    model: str = ""  # the model (or models) that failed, when known
+    usage: dict[str, int] = field(default_factory=dict)  # tokens spent before the failure
+    elapsed: float = 0.0
+    tools: int = 0
 
 
 @dataclass(frozen=True)
@@ -101,6 +107,27 @@ class NoticeEvent(Event):
 
     type: ClassVar[str] = "notice"
     text: str
+
+
+def telemetry_line(event: DoneEvent | ErrorEvent) -> str:
+    """One line for the end of an answer: model, tokens in / out, time and tool calls.
+
+    Empty when there is nothing to report (an error before any model was picked).
+    """
+    usage = event.usage or {}
+    tokens_in, tokens_out = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+    if not event.model and not tokens_in and not tokens_out:
+        return ""
+    parts = [event.model or "no model"]
+    if tokens_in or tokens_out:
+        parts.append(f"{tokens_in:,} in / {tokens_out:,} out")
+    if event.elapsed:
+        parts.append(f"{event.elapsed:.1f} s")
+    if event.tools:
+        parts.append(f"{event.tools} tool call{'s' if event.tools != 1 else ''}")
+    if isinstance(event, ErrorEvent):
+        parts.append("failed")
+    return " · ".join(parts)
 
 
 def save_notice(name: str, raw_arguments: str, output: str, verbose: bool) -> str:
@@ -324,6 +351,7 @@ class Agent:
     ) -> AsyncIterator[Event]:
         s = self._s
         cfg = s.config
+        started = time.monotonic()
         ctx = ToolContext(s, session_id, source, restricted, profile.toolsets if profile else None)
         for note in s.review.take_notices(session_id):
             yield NoticeEvent(note)
@@ -340,7 +368,7 @@ class Agent:
             yield ErrorEvent(str(exc), "no_provider")
             return
         except RouteError as exc:
-            yield ErrorEvent(f"{exc}. Use /model to pick another route.", "route")
+            yield ErrorEvent(f"{exc}. Use /model to pick another route.", "route", f"route {route_name}", elapsed=time.monotonic() - started)
             return
 
         if profile is None and (squeezed := await self._compressor.maybe(session_id, summary, rows, route_name)):
@@ -362,12 +390,20 @@ class Agent:
         tools = s.tools.schemas(ctx)
         limit = profile.max_iterations if profile else int(cfg.get("MAX_ITERATIONS"))
         prompt_tokens = completion_tokens = 0
+        tool_calls = 0
         served_by = ""
+
+        def usage_now() -> dict[str, int]:
+            return {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens}
+
+        def done(final: str) -> DoneEvent:
+            return DoneEvent(final, usage_now(), served_by, time.monotonic() - started, tool_calls)
+
         for _ in range(limit):
             if profile and profile.token_budget and prompt_tokens + completion_tokens >= profile.token_budget:
                 final = f"I stopped because the token budget of {profile.token_budget:,} was used up before I reached a final answer."
                 await asyncio.to_thread(s.store.add_message, session_id, "assistant", final)
-                yield DoneEvent(final, {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens}, served_by)
+                yield done(final)
                 return
             completed: Completed | None = None
             try:
@@ -386,14 +422,13 @@ class Agent:
                     elif isinstance(ev, Completed):
                         completed = ev
             except (RouteError, LLMError) as exc:
-                yield ErrorEvent(str(exc), "model")
+                yield ErrorEvent(str(exc), "model", _failed_model(exc, entries, served_by), usage_now(), time.monotonic() - started, tool_calls)
                 return
             assert completed is not None
             result = completed.result
             prompt_tokens += result.usage.prompt
             completion_tokens += result.usage.completion
             served_by = completed.entry.label
-            usage = {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens}
             assistant: dict[str, Any] = {"role": "assistant", "content": result.content or None}
             if result.tool_calls:
                 assistant["tool_calls"] = result.tool_calls
@@ -406,9 +441,10 @@ class Agent:
                     s.review.after_turn(session_id, restricted)  # counts the turn; a review runs on its own thread when one is due
                 if source not in ("cron", "library"):
                     s.ltm.after_turn(session_id, source, restricted, agent_name)  # counts the turn; facts are read on a worker thread
-                yield DoneEvent(result.content, usage, served_by)
+                yield done(result.content)
                 return
             for call in result.tool_calls:
+                tool_calls += 1
                 name, arguments = call["function"]["name"], call["function"]["arguments"]
                 yield ToolCallEvent(name, arguments)
                 output = await s.tools.execute(ctx, name, arguments)
@@ -423,4 +459,9 @@ class Agent:
             "Tell me to continue if you want me to go on."
         ) if profile is None else f"The sub-agent stopped after {limit} tool rounds without reaching a final answer."
         await asyncio.to_thread(s.store.add_message, session_id, "assistant", final)
-        yield DoneEvent(final, usage, served_by)
+        yield done(final)
+
+
+def _failed_model(exc: Exception, entries: list[Any], served_by: str) -> str:
+    """The model to name on a failed turn: the one that failed, else the ones tried, else the route's entries."""
+    return getattr(exc, "model", "") or served_by or ", ".join(dict.fromkeys(e.label for e in entries))

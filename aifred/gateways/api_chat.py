@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from aifred.agent import DoneEvent, ErrorEvent, telemetry_line
 from aifred.commands import Commands, Context
 from aifred.gateways.api import AdminDep, ServicesDep
 
@@ -73,7 +74,10 @@ async def chat(body: ChatIn, _: AdminDep, services: ServicesDep) -> StreamingRes
                     continue
                 if item is _END:
                     return
-                yield _event(item.to_dict())
+                data = item.to_dict()
+                if isinstance(item, DoneEvent | ErrorEvent) and services.config.get("TELEMETRY"):
+                    data["telemetry"] = telemetry_line(item)
+                yield _event(data)
         finally:
             task.cancel()  # the browser went away: stop the turn and release the session
 

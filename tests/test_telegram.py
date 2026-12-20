@@ -30,7 +30,8 @@ def tg() -> Any:
 
 @pytest.fixture
 async def bot(services: Services, tg: FakeTelegram, llm_ready: FakeLLM) -> AsyncIterator[TelegramGateway]:
-    services.config.update({"TELEGRAM_TOKEN": TOKEN, "TELEGRAM_API_BASE": tg.url, "TELEGRAM_ALLOWED_IDS": [ADMIN]})
+    # TELEMETRY off: these tests compare the exact text; the telemetry line has its own tests
+    services.config.update({"TELEGRAM_TOKEN": TOKEN, "TELEGRAM_API_BASE": tg.url, "TELEGRAM_ALLOWED_IDS": [ADMIN], "TELEMETRY": False})
     gateway = TelegramGateway(services, poll_timeout=1)
     gateway.fake = tg  # type: ignore[attr-defined]
     gateway.llm = llm_ready  # type: ignore[attr-defined]
@@ -81,6 +82,18 @@ async def test_allowed_user_gets_an_answer(bot: TelegramGateway) -> None:
     assert bot.fake.actions[0] == (ADMIN, "typing")  # type: ignore[attr-defined]
     sessions = [r["id"] for r in bot._s.store.list_sessions()]
     assert len(sessions) == 1 and sessions[0].startswith(f"tg:{ADMIN}:")
+
+
+async def test_telemetry_line_ends_answers_and_errors(bot: TelegramGateway) -> None:
+    bot._s.config.update({"TELEMETRY": True})
+    bot.llm.queue(Text("Hello", usage=(1234, 56)))  # type: ignore[attr-defined]
+    await feed(bot, "hi")
+    [answer] = bot.fake.texts(ADMIN)  # type: ignore[attr-defined]
+    assert answer.startswith("Hello\n\n<i>fake/test-model · 1,234 in / 56 out · ") and answer.endswith(" s</i>")
+    bot.llm.always = Status(402)  # type: ignore[attr-defined]
+    await feed(bot, "again")
+    error = bot.fake.texts(ADMIN)[-1]  # type: ignore[attr-defined]
+    assert error.startswith("⚠ ") and "quota exhausted" in error and "<i>fake/test-model · " in error and error.endswith("· failed</i>")
 
 
 async def test_markdown_answer_is_sent_as_html(bot: TelegramGateway) -> None:

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from aifred.agent import DoneEvent, ErrorEvent, NoticeEvent
+from aifred.agent import DoneEvent, ErrorEvent, NoticeEvent, telemetry_line
 from aifred.commands import Commands, Context
 from aifred.tgformat import to_html
 from aifred.vault import VaultUnavailable
@@ -342,16 +342,21 @@ class TelegramGateway:
         typing = asyncio.create_task(self._typing(chat_id))
         notices: list[str] = []
         final = ""
+        line = ""
         try:
             async for event in self._s.agent.run(session, text, "telegram", restricted=restricted):
                 if isinstance(event, DoneEvent):
                     final = event.content
+                    line = telemetry_line(event)
                 elif isinstance(event, ErrorEvent):
                     final = f"⚠ {event.message}"
+                    line = telemetry_line(event)
                 elif isinstance(event, NoticeEvent):
                     notices.append(event.text)
         finally:
             typing.cancel()
+        if line and self._s.config.get("TELEMETRY"):
+            final = f"{final.rstrip()}\n\n*{line.replace('*', '')}*"  # italic once converted to Telegram HTML
         await self._send(chat_id, final)
         for notice in notices:
             await self._send(chat_id, f"ℹ {notice}")

@@ -17,6 +17,7 @@ from aifred.agent import (
     TokenEvent,
     ToolCallEvent,
     ToolResultEvent,
+    telemetry_line,
 )
 from aifred.app import Services
 from tests.fake_llm import Break, FakeLLM, Status, Text, ToolCall
@@ -51,7 +52,7 @@ async def test_events_serialise(services: Services) -> None:
     assert ToolCallEvent("memory", "{}").to_dict() == {"type": "tool_call", "name": "memory", "arguments": "{}"}
     assert ToolResultEvent("memory", "ok").to_dict()["type"] == "tool_result"
     assert ResetEvent().to_dict() == {"type": "reset"}
-    assert ErrorEvent("x").to_dict() == {"type": "error", "message": "x", "code": "error"}
+    assert ErrorEvent("x").to_dict() == {"type": "error", "message": "x", "code": "error", "model": "", "usage": {}, "elapsed": 0.0, "tools": 0}
 
 
 async def test_tool_round_trip_is_stored_and_replayed(services: Services, llm_ready: FakeLLM) -> None:
@@ -266,6 +267,20 @@ async def test_closing_the_generator_releases_the_session_lock(services: Service
     await gen.aclose()  # client disconnected mid-answer
     events = await asyncio.wait_for(run(services, "second"), 5)
     assert isinstance(events[-1], DoneEvent)
+
+
+async def test_failed_turn_names_the_model_and_the_tokens_spent(services: Services, llm_ready: FakeLLM) -> None:
+    llm_ready.queue(ToolCall("session_search", {"query": "x"}), Status(402))
+    events = await run(services, "hello")
+    error = events[-1]
+    assert isinstance(error, ErrorEvent) and error.model == "fake/test-model" and error.tools == 1
+    assert error.usage["prompt_tokens"] == 12 and error.elapsed > 0
+    assert telemetry_line(error).startswith("fake/test-model · 12 in / 7 out · ") and telemetry_line(error).endswith("1 tool call · failed")
+
+
+def test_telemetry_line_is_empty_without_a_model() -> None:
+    assert telemetry_line(ErrorEvent("No LLM provider is configured yet.", "no_provider")) == ""
+    assert telemetry_line(DoneEvent("x", {}, "p/m", 0.0, 0)) == "p/m"
 
 
 async def test_usage_is_summed_over_the_tool_rounds(services: Services, llm_ready: FakeLLM) -> None:

@@ -48,7 +48,7 @@ The second part may be a sentence in English or Italian, five cron fields, an al
 
 ### What to know about the bot
 - It answers in **private chats only**; groups and channels are ignored.
-- Answers are sent formatted (bold, italic, code, links, lists). If Telegram refuses the formatting the message is sent again as plain text, so nothing is lost. Long answers are split into several messages.
+- Answers are sent formatted (bold, italic, code, links, lists). If Telegram refuses the formatting the message is sent again as plain text, so nothing is lost. Long answers are split into several messages. Each answer, and each error, ends with an italic line: model, tokens in / out, time and tool calls (`TELEMETRY`).
 - With an **empty allowlist the bot is open to everyone**. It then runs in a restricted mode: no memory or profile, no knowledge base, no MCP servers, no terminal, a rate limit, and only the commands `/start`, `/help`, `/new`, `/think` and `/forget`. The sidebar warns *open to everyone*. Prefer an allowlist.
 - Scheduled tasks deliver their result to chats on the allowlist only.
 - Each Telegram chat has its own conversation; `/new` starts another.

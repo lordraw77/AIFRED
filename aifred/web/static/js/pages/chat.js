@@ -1,5 +1,5 @@
 // Chat: streaming conversation over POST /api/chat (SSE of JSON events), with a list of web conversations.
-import { ago, attempt, clear, del, empty, get, h, icon, number, state, store, toast, uuid } from "../core.js";
+import { ago, attempt, clear, del, empty, get, h, icon, state, store, toast, uuid } from "../core.js";
 import { renderMarkdown } from "../md.js";
 import { saveButton } from "../libsave.js";
 
@@ -204,14 +204,12 @@ export default {
           } else if (ev.type === "error") {
             answer.className = "msg error"; answer.querySelector(".who").textContent = "Error";
             raw = ""; setBody(body, ev.message, false);
+            usage = ev;
           }
           scroll();
         }
         if (raw && !answer.classList.contains("error")) answer.append(saveRow(() => raw, text, sessionId));
-        if (usage && usage.usage) {
-          const u = usage.usage;
-          answer.append(h("div", { class: "usage-line" }, `${usage.model || ""} · ${number((u.prompt_tokens || 0) + (u.completion_tokens || 0))} tokens`));
-        }
+        if (usage && usage.telemetry) answer.append(h("div", { class: "usage-line" }, usage.telemetry));
       } catch (err) {
         if (err.name === "AbortError") { draw(); body.append(h("span", { class: "muted" }, "\n(stopped)")); }
         else { answer.className = "msg error"; answer.querySelector(".who").textContent = "Error"; raw = ""; setBody(body, err.message, false); }
