@@ -2,6 +2,11 @@
 
 All notable changes to AIFRED. The format follows [Keep a Changelog](https://keepachangelog.com/); the first release is `0.1.0`.
 
+## [0.10.3] - 2026-12-20
+
+### Added
+- **Telemetry line.** Every answer, and every error, ends with one line: the model that answered (or the one or ones that failed), tokens in / out, how long the turn took and how many tool calls it made. It appears in the web chat, on Telegram (in italics) and in the CLI, and is never stored in the conversation. `TELEMETRY` (on by default) turns it off. The `done` and `error` events carry `model`, `usage`, `elapsed` and `tools`; on a failure the router now records which models it actually called.
+
 ## [0.10.2] - 2026-12-19
 
 ### Fixed

@@ -74,6 +74,18 @@ def test_errors_arrive_as_events(web: TestClient) -> None:
     assert [e["type"] for e in ev] == ["error"] and "quota exhausted" in ev[0]["message"] and ev[0]["code"] == "model"
 
 
+def test_done_and_error_events_carry_the_telemetry_line(web: TestClient) -> None:
+    web.fake.queue(ToolCall("session_search", {"query": "x"}), Text("ok", usage=(20, 4)))  # type: ignore[attr-defined]
+    done = events(web, "hi")[-1]
+    assert done["type"] == "done" and done["tools"] == 1 and done["elapsed"] > 0
+    assert done["telemetry"].startswith("fake/test-model · 32 in / 11 out · ") and done["telemetry"].endswith(" · 1 tool call")
+    web.fake.always = Status(402)  # type: ignore[attr-defined]
+    [error] = events(web, "again")
+    assert error["model"] == "fake/test-model" and error["telemetry"].startswith("fake/test-model · ") and error["telemetry"].endswith("failed")
+    services_of(web).config.update({"TELEMETRY": False})
+    assert "telemetry" not in events(web, "once more")[0]
+
+
 def test_slash_commands_answer_with_one_event(web: TestClient) -> None:
     [ev] = events(web, "/think on")
     assert ev == {"type": "command", "text": "Reasoning is on for this conversation.", "session_id": None}

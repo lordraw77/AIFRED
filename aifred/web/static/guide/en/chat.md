@@ -11,7 +11,7 @@ The chat is the main way to use AIFRED from the browser. Answers stream in as th
 - **The messages**: *You* on top, *AIFRED* below. The assistant's text is formatted: headings, lists, tables, quotes, code, bold and italic, and links that open in a new tab. HTML is never interpreted.
 - **Tool lines** such as `mcp__proxmox__list_vms()`: each time the assistant uses a tool a line appears. Click it to open the result, click again to close it. The marker ▸ means closed, ▾ open.
 - **Save to library** under each answer: keeps it with the request that produced it (see [Library](#/guide?s=library)).
-- **The usage line** under an answer: which model answered and how many tokens the request used.
+- **The telemetry line** under an answer, and under an error too: which model answered (or failed), tokens in / out, how long the turn took and how many tool calls it made. `TELEMETRY` in [Config](#/guide?s=config) turns it off.
 - **The box at the bottom**: `Enter` sends, `Shift+Enter` adds a line. Typing `/` starts a command (see [Chat commands and Telegram](#/guide?s=commands)). While an answer is being written the *Send* button becomes *Stop*.
 
 ![A tool result opened](/static/guide/img/chat-2-tool-result.png)

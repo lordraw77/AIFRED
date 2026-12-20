@@ -48,7 +48,7 @@ La seconda parte può essere una frase in italiano o in inglese, cinque campi cr
 
 ### Cosa sapere sul bot
 - Risponde **solo nelle chat private**; gruppi e canali sono ignorati.
-- Le risposte arrivano formattate (grassetto, corsivo, codice, link, elenchi). Se Telegram rifiuta la formattazione il messaggio viene rispedito come testo semplice, così non si perde nulla. Le risposte lunghe sono divise in più messaggi.
+- Le risposte arrivano formattate (grassetto, corsivo, codice, link, elenchi). Se Telegram rifiuta la formattazione il messaggio viene rispedito come testo semplice, così non si perde nulla. Le risposte lunghe sono divise in più messaggi. Ogni risposta, e ogni errore, finisce con una riga in corsivo: modello, token in entrata / uscita, tempo e chiamate a strumenti (`TELEMETRY`).
 - Con la **lista consentita vuota il bot è aperto a tutti**. Gira allora in modalità ristretta: niente memoria né profilo, niente knowledge base, niente server MCP, niente terminale, un limite di frequenza, e solo i comandi `/start`, `/help`, `/new`, `/think` e `/forget`. La barra laterale avvisa *open to everyone*. Meglio una lista consentita.
 - Le attività pianificate consegnano il risultato solo alle chat della lista consentita.
 - Ogni chat Telegram ha la sua conversazione; `/new` ne inizia un'altra.

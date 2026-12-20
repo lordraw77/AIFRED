@@ -75,6 +75,7 @@ class RouteExhausted(RouteError):
 
     def __init__(self, failures: list[tuple[str, str]]) -> None:
         self.failures = failures
+        self.model = ""  # provider/model labels that were called, set by the router
         detail = "; ".join(f"{label}: {reason}" for label, reason in failures) or "no entry is available"
         super().__init__(f"Every model in the route failed ({detail})")
 
@@ -158,6 +159,7 @@ class _Walk:
     context_failed: bool = False
     first_fatal: LLMError | None = None
     attempts: int = 0
+    tried: list[str] = field(default_factory=list)  # provider/model labels called, in order
 
 
 @dataclass
@@ -473,12 +475,14 @@ class LLMRouter:
                 return
 
         if walk.context_failed and not failed_labels and all(r == "context too long" for _, r in walk.failures[len(skipped):]):
-            raise LLMError(
-                "The conversation is too long for every model in the route", Outcome.CONTEXT
-            )
+            too_long = LLMError("The conversation is too long for every model in the route", Outcome.CONTEXT)
+            too_long.model = ", ".join(walk.tried)
+            raise too_long
         if walk.first_fatal and not failed_labels and all(r == "request rejected" for _, r in walk.failures[len(skipped):]):
             raise walk.first_fatal
-        raise RouteExhausted([*walk.failures, *failed_labels])
+        exhausted = RouteExhausted([*walk.failures, *failed_labels])
+        exhausted.model = ", ".join(walk.tried)
+        raise exhausted
 
     def _switch_notice(self, entry: Entry, walk: _Walk, session_key: str | None) -> str | None:
         previous = self._last_entry.get(session_key or "")
@@ -497,6 +501,8 @@ class LLMRouter:
     ) -> AsyncIterator[Token | Reset | Completed | _Failed]:
         for key_id in status.keys:
             retried = False
+            if entry.label not in walk.tried:
+                walk.tried.append(entry.label)
             while True:
                 walk.attempts += 1
                 began = self._clock()
@@ -522,6 +528,7 @@ class LLMRouter:
                 except LLMError as exc:
                     latency = int((self._clock() - began) * 1000)
                     exc.started = exc.started or emitted
+                    exc.model = exc.model or entry.label
                     await asyncio.to_thread(
                         self._record, walk, entry, key_id, exc.outcome.value, latency, None, str(exc)
                     )

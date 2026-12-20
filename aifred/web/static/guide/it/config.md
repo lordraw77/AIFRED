@@ -166,6 +166,7 @@ Tutte le impostazioni di AIFRED in una pagina, raggruppate per argomento. Le mod
 | `REVIEW_MAX_INPUT_TOKENS` | 6000 | Tetto di costo di una revisione. |
 | `WRITE_APPROVAL` | off | `off`, `memory`, `skills` o `all`: quali salvataggi aspettano la tua approvazione in [Journey](#/guide?s=journey). |
 | `NOTIFICATIONS` | on | `off`, `on` o `verbose`: i piccoli messaggi su salvataggi e ripieghi. |
+| `TELEMETRY` | on | La riga in fondo a ogni risposta e a ogni errore (chat web, Telegram, CLI): modello, token in entrata / uscita, tempo, chiamate a strumenti. |
 
 ### system
 | Impostazione | Predefinito | Significato |

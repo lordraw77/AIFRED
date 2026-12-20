@@ -132,6 +132,7 @@ Image-level settings, not user configuration: `AIFRED_DATA_DIR` (default `/data`
 | `REVIEW_MAX_INPUT_TOKENS` | `6000` | Cost cap for one review |
 | `WRITE_APPROVAL` | `off` | `off`, `memory`, `skills` or `all`: queue saves for approval |
 | `NOTIFICATIONS` | `on` | `off`, `on` or `verbose`: show saves and fallbacks in chat |
+| `TELEMETRY` | `true` | End each answer, and each error, with a line: model, tokens in / out, time, tool calls (web chat, Telegram, CLI; never stored in the conversation) |
 | `MCP_CONNECT_TIMEOUT` / `MCP_CALL_TIMEOUT` | `15` / `120` | Defaults for MCP servers (s) |
 | `MCP_STDIO_COMMANDS` | empty | Program names the dashboard may start as MCP servers over stdio (empty: off) |
 | `MCP_OAUTH_CLIENT_ID` / `MCP_OAUTH_PUBLIC_URL` | empty | Client id registered by hand / public https address for the client metadata document |
@@ -239,8 +240,8 @@ Provider API keys, the Telegram token and MCP header values are never stored in 
 | `token` | `text` |
 | `tool_call` | `name`, `arguments` |
 | `tool_result` | `name`, `content` (truncated for the UI) |
-| `done` | `content` (final text) |
-| `error` | `message` |
+| `done` | `content` (final text), `usage`, `model`, `elapsed` (s), `tools` (tool calls); `telemetry` on the web chat when `TELEMETRY` is on |
+| `error` | `message`, `code`, and like `done`: `model` (the model or models that failed), `usage`, `elapsed`, `tools`, `telemetry` |
 | `reset` | Discard the partial text of the current iteration (mid-stream failover, 6.1) |
 | `notice` | `text`: a save or a route switch to show according to `NOTIFICATIONS` |
 
