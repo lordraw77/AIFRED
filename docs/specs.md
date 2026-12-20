@@ -132,7 +132,7 @@ Image-level settings, not user configuration: `AIFRED_DATA_DIR` (default `/data`
 | `REVIEW_MAX_INPUT_TOKENS` | `6000` | Cost cap for one review |
 | `WRITE_APPROVAL` | `off` | `off`, `memory`, `skills` or `all`: queue saves for approval |
 | `NOTIFICATIONS` | `on` | `off`, `on` or `verbose`: show saves and fallbacks in chat |
-| `TELEMETRY` | `true` | End each answer, and each error, with a line: model, tokens in / out, time, tool calls (web chat, Telegram, CLI; never stored in the conversation) |
+| `TELEMETRY` | `true` | End each answer, and each error, with a line: model, tokens in / out, time, tool calls (web chat, Telegram, CLI, scheduled tasks delivered on Telegram; never stored in the conversation) |
 | `MCP_CONNECT_TIMEOUT` / `MCP_CALL_TIMEOUT` | `15` / `120` | Defaults for MCP servers (s) |
 | `MCP_STDIO_COMMANDS` | empty | Program names the dashboard may start as MCP servers over stdio (empty: off) |
 | `MCP_OAUTH_CLIENT_ID` / `MCP_OAUTH_PUBLIC_URL` | empty | Client id registered by hand / public https address for the client metadata document |

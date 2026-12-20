@@ -166,7 +166,7 @@ Every setting of AIFRED, in one page, grouped by topic. Changes apply at once, w
 | `REVIEW_MAX_INPUT_TOKENS` | 6000 | Cost cap of one review. |
 | `WRITE_APPROVAL` | off | `off`, `memory`, `skills` or `all`: which saves wait for your approval in [Journey](#/guide?s=journey). |
 | `NOTIFICATIONS` | on | `off`, `on` or `verbose`: the small messages about saves and fallbacks. |
-| `TELEMETRY` | on | The line at the end of each answer and each error (web chat, Telegram, CLI): model, tokens in / out, time, tool calls. |
+| `TELEMETRY` | on | The line at the end of each answer and each error (web chat, Telegram, CLI, scheduled tasks): model, tokens in / out, time, tool calls. |
 
 ### system
 | Setting | Default | Meaning |

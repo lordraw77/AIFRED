@@ -2,6 +2,11 @@
 
 All notable changes to AIFRED. The format follows [Keep a Changelog](https://keepachangelog.com/); the first release is `0.1.0`.
 
+## [0.10.4] - 2026-12-20
+
+### Fixed
+- **Telemetry on scheduled tasks.** Results of scheduled tasks delivered on Telegram now end with the telemetry line too (it was only on chat answers). A failed run names the model that failed; a run cut short by `SCHEDULER_RUN_TIMEOUT` names the route's first model. The stored run output stays without it.
+
 ## [0.10.3] - 2026-12-20
 
 ### Added
