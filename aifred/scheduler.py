@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 from aifred import cron
-from aifred.agent import DoneEvent, ErrorEvent
+from aifred.agent import DoneEvent, ErrorEvent, telemetry_line
 from aifred.scanner import scan
 
 if TYPE_CHECKING:
@@ -296,10 +296,12 @@ class SchedulerService:
         status, output, error = "ok", "", ""
         when = cron.describe(started, self.zone())
         text = FRAME.format(name=row["name"], when=when, prompt=row["prompt"])
+        telemetry: list[str] = []  # filled by _ask with the line of the finished (or failed) turn
         try:
-            output = await asyncio.wait_for(self._ask(session_id, text), timeout=float(s.config.get("SCHEDULER_RUN_TIMEOUT")))
+            output = await asyncio.wait_for(self._ask(session_id, text, telemetry), timeout=float(s.config.get("SCHEDULER_RUN_TIMEOUT")))
         except TimeoutError:
             status, error = "error", f"it took longer than {s.config.get('SCHEDULER_RUN_TIMEOUT')} s (SCHEDULER_RUN_TIMEOUT)"
+            telemetry.append(self._timeout_line(session_id))
         except SchedulerError as exc:
             status, error = "error", str(exc)
         except Exception as exc:  # noqa: BLE001
@@ -308,21 +310,37 @@ class SchedulerService:
         delivered = False
         if row["deliver_chat"] is not None:
             message = f"⏰ {row['name']}\n\n{output}" if status == "ok" else f"⚠️ {row['name']} failed: {error}"
-            delivered = await self._send(row["deliver_chat"], message[:12000] if message.strip() else f"⏰ {row['name']}: (no output)")
+            message = message[:12000] if message.strip() else f"⏰ {row['name']}: (no output)"
+            if telemetry and telemetry[-1] and s.config.get("TELEMETRY"):
+                message = f"{message.rstrip()}\n\n*{telemetry[-1].replace('*', '')}*"  # italic once converted to Telegram HTML
+            delivered = await self._send(row["deliver_chat"], message)
         await asyncio.to_thread(s.store.schedule_run_finish, run_id, status, output, error, delivered, KEEP_RUNS)
         runs = await asyncio.to_thread(s.store.schedule_runs, row["name"], 1)
         return runs[0] if runs else {}
 
-    async def _ask(self, session_id: str, text: str) -> str:
+    async def _ask(self, session_id: str, text: str, telemetry: list[str]) -> str:
         final = ""
         async for event in self._s.agent.run(session_id, text, "cron"):
             if isinstance(event, DoneEvent):
                 final = event.content
+                telemetry.append(telemetry_line(event))
             elif isinstance(event, ErrorEvent):
+                telemetry.append(telemetry_line(event))
                 raise SchedulerError(event.message)
         if not final.strip():
             raise SchedulerError("the model produced no answer")
         return final
+
+    def _timeout_line(self, session_id: str) -> str:
+        """A telemetry line for a run cut short: the route's first model, since the turn never reported one."""
+        timeout = self._s.config.get("SCHEDULER_RUN_TIMEOUT")
+        try:
+            route = self._s.agent.route_spec(session_id, "cron")
+            entries = self._s.llm.resolve(route, "default")
+            model = entries[0].label if entries else f"route {route}"
+        except Exception:  # noqa: BLE001 - the line is a courtesy, never a reason to fail
+            model = "unknown model"
+        return f"{model} · {timeout} s · timed out"
 
     async def _send(self, chat_id: int, text: str) -> bool:
         try:

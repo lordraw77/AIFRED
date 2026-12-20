@@ -15,7 +15,7 @@ from aifred.scheduler import MISSED_GRACE, SchedulerError, SchedulerService, cha
 from aifred.tools.registry import ToolContext
 from aifred.writes import WriteError, apply_pending
 from tests.conftest import login
-from tests.fake_llm import FakeLLM, Text, ToolCall
+from tests.fake_llm import FakeLLM, Status, Text, ToolCall
 
 pytestmark = pytest.mark.anyio
 
@@ -48,7 +48,8 @@ def sink() -> Sink:
 
 @pytest.fixture
 def sched(services: Services, clock: list[float], sink: Sink) -> SchedulerService:
-    services.config.update({"TELEGRAM_ALLOWED_IDS": [CHAT], "SCHEDULER_TIMEZONE": "UTC"})
+    # TELEMETRY off: the tests compare the exact message; the telemetry line has its own test
+    services.config.update({"TELEGRAM_ALLOWED_IDS": [CHAT], "SCHEDULER_TIMEZONE": "UTC", "TELEMETRY": False})
     service = SchedulerService(services, clock=lambda: clock[0], deliver=sink, tick=0.05)
     services.scheduler = service
     return service
@@ -175,6 +176,24 @@ async def test_failures_are_recorded_and_reported(services: Services, sched: Sch
     assert row["last_status"] == "error"
     run = services.store.schedule_runs("t")[0]
     assert run["status"] == "error" and run["error"] and sink.sent[0][1].startswith("⚠️ t failed:")
+
+
+async def test_delivered_messages_end_with_the_telemetry_line(services: Services, sched: SchedulerService, clock: list[float], sink: Sink, llm_ready: FakeLLM) -> None:
+    services.config.update({"TELEMETRY": True})
+    sched.create("tm", "every 5m", "go", CHAT)
+    llm_ready.queue(Text("Done.", usage=(100, 20)))
+    clock[0] += 301
+    sched.tick()
+    sched.wait()
+    text = sink.sent[-1][1]
+    assert text.startswith("⏰ tm\n\nDone.\n\n*fake/test-model · 100 in / 20 out · ") and text.endswith(" s*")
+    assert services.store.schedule_runs("tm")[0]["output"] == "Done."  # the stored output has no telemetry
+    llm_ready.always = Status(402)
+    clock[0] += 301
+    sched.tick()
+    sched.wait()
+    failed = sink.sent[-1][1]
+    assert failed.startswith("⚠️ tm failed:") and "*fake/test-model · " in failed and failed.endswith("· failed*")
 
 
 async def test_delivery_failure_is_shown_not_raised(services: Services, sched: SchedulerService, clock: list[float], sink: Sink, llm_ready: FakeLLM) -> None:
@@ -516,7 +535,7 @@ async def test_a_run_is_delivered_with_the_default_sender(services: Services, cl
 
     server = FakeTelegram().start()
     try:
-        services.config.update({"TELEGRAM_TOKEN": TOKEN, "TELEGRAM_API_BASE": server.url, "TELEGRAM_ALLOWED_IDS": [CHAT]})
+        services.config.update({"TELEGRAM_TOKEN": TOKEN, "TELEGRAM_API_BASE": server.url, "TELEGRAM_ALLOWED_IDS": [CHAT], "TELEMETRY": False})
         service = SchedulerService(services, clock=lambda: clock[0])
         services.scheduler = service
         service.create("t", "every 5m", "go", CHAT)
